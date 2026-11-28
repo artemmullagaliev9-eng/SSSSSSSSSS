@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NEXSUS DLC — меню</title>
+<script>
+(function(){var m=(new URLSearchParams(location.search).get('mode'))||'ui';
+var n=(typeof window.AndroidOverlay!=='undefined'&&typeof window.AndroidOverlay.report==='function');
+document.documentElement.classList.add('mode-'+m,n?'native':'web');})();
+</script>
+<style>
+:root{--bg:#171b29;--panel:#252e3e;--accent:#42cfff;--fg:#fff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:transparent!important;color:var(--fg);font:15px Arial,sans-serif;overflow:hidden;width:100vw;height:100vh}
+
+/* Оверлей прицілу по центру екрана */
+#overlay-crosshair{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;z-index:9998;display:grid;place-items:center;
+}
+
+/* Оверлей лічильника FPS (як у Standoff 2) */
+#overlay-fps{
+  position:fixed;top:0;left:0;display:flex;align-items:center;gap:6px;
+  padding:4px 6px;background:none;border:0;box-shadow:none;border-radius:0;
+  color:#5fe38a;z-index:9999;cursor:grab;user-select:none;touch-action:none;
+  text-shadow:0 0 4px rgba(0,0,0,.55);white-space:nowrap;
+}
+#overlay-fps .num{display:flex;align-items:flex-start;font:300 32px/1 Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:1px}
+#overlay-fps .num sup{font:700 10px/1 Roboto,Arial,sans-serif;letter-spacing:0;margin:2px 0 0 2px}
+#overlay-fps .bat{display:flex;align-items:flex-start;gap:1px}
+#overlay-fps .bat sup{font:700 10px/1 Roboto,Arial,sans-serif;margin-top:-1px}
+#overlay-fps svg{display:block}
+
+/* Режими вікон Android: ui = меню/кружок, visual = приціл, fps = лічильник */
+html.native.mode-ui #overlay-crosshair,html.native.mode-ui #overlay-fps{display:none!important}
+html.native.mode-visual #app,html.native.mode-visual #floating-bubble,html.native.mode-visual #overlay-fps{display:none!important}
+html.native.mode-fps #app,html.native.mode-fps #floating-bubble,html.native.mode-fps #overlay-crosshair{display:none!important}
+html.native.mode-ui #app{top:0!important;left:0!important;transform:none!important;width:100vw;max-height:100vh}
+html.native.mode-ui #floating-bubble{top:0!important;left:0!important}
+
+/* Плаваючий кружок (коли меню згорнуте у кружок) */
+#floating-bubble{
+  position:fixed;top:80px;left:16px;
+  width:56px;height:56px;border-radius:50%;
+  background:var(--bg);border:2.5px solid var(--accent);
+  color:var(--accent);font-weight:900;font-size:13px;
+  display:none;place-items:center;text-align:center;line-height:1.05;
+  z-index:10001;cursor:grab;user-select:none;touch-action:none;
+  box-shadow:0 6px 18px rgba(0,0,0,0.65);
+}
+
+/* Головне плаваюче вікно меню */
+#app{
+  position:fixed;top:40px;left:50%;transform:translateX(-50%);
+  width:min(94vw, 420px);max-height:86vh;overflow-y:auto;
+  background:var(--bg);border:2px solid var(--accent);border-radius:20px;
+  padding:14px;display:grid;gap:12px;z-index:10000;
+  box-shadow:0 12px 35px rgba(0,0,0,0.75);
+}
+header,.bar,.row{display:flex;align-items:center;justify-content:space-between;gap:9px}
+header{background:var(--panel);padding:12px;border-radius:12px;text-align:center;display:block;cursor:grab;user-select:none;touch-action:none}
+h1{font-size:22px;margin:0 0 5px}h2{font-size:18px;margin:4px 0 10px}
+small,.muted{color:#cbd3df}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+button{border:0;border-radius:9px;padding:10px 12px;background:#39465b;color:white;font-weight:600;cursor:pointer}
+button.active{background:#246b9a}button.on{background:#16854e}button.off{background:#b83232}
+.panel{background:var(--panel);border-radius:11px;padding:12px;margin:8px 0}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);padding:10px;border-radius:9px;margin:7px 0}
+.item span{flex:1}input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:4px 0;padding:0;background:transparent;touch-action:none;--p:50%;--trk:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(to right,var(--accent) var(--p),var(--trk) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fff;border:4px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.4)}input[type=number]{width:100%;padding:10px;border-radius:8px;border:1px solid #66758b;background:#121a27;color:white}
+.colors{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.swatch{height:34px;border:2px solid #667080;border-radius:7px}
+.preview{min-height:115px;display:grid;place-items:center;text-align:center;font-size:25px}
+.hidden{display:none!important}
+#weather{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:8}
+#weather span{position:absolute;top:-25px;left:var(--x);opacity:var(--op);animation:var(--anim) var(--dur) linear var(--delay) infinite}
+#weather .flake{color:white;font-size:var(--sz);text-shadow:0 0 5px white}
+#weather .drop{height:var(--sz);width:2px;background:linear-gradient(transparent,#8bdfff);border-radius:5px}
+@keyframes snowfall{to{transform:translate3d(30px,110vh,0) rotate(300deg)}}
+@keyframes rainfall{to{transform:translate3d(-100px,110vh,0)}}.link{color:var(--accent);text-align:center;display:block;padding:8px;text-decoration:none}
+#collapse{background:#485366}
+
+/* Розділений хрестик з 4 паличок */
+.crosshair-box{position:relative;display:inline-block}
+.ch-line{position:absolute;background:var(--ch-color)}
+.ch-top{left:50%;top:0;transform:translateX(-50%)}
+.ch-bottom{left:50%;bottom:0;transform:translateX(-50%)}
+.ch-left{top:50%;left:0;transform:translateY(-50%)}
+.ch-right{top:50%;right:0;transform:translateY(-50%)}
+
+/* ===== Дизайн: Звичайна (синя) ===== */
+html[data-skin="Звичайна"] #app{background:#0f1526;border:1.5px solid rgba(66,207,255,.38);border-radius:22px;padding:14px}
+html[data-skin="Звичайна"] #banner{background:#16203a!important;border:1px solid #243357;border-bottom:2px solid var(--accent);border-radius:16px}
+html[data-skin="Звичайна"] #brand{color:#fff;letter-spacing:2.5px}
+html[data-skin="Звичайна"] #subtitle{color:#8da2c4;font-size:11px;letter-spacing:.8px}
+html[data-skin="Звичайна"] button{background:#1c2745;border:1px solid #2b3a63;border-radius:11px;color:#dbe6ff}
+html[data-skin="Звичайна"] button.active{background:var(--accent);border-color:var(--accent);color:#04202b;font-weight:700}
+html[data-skin="Звичайна"] button.on{background:#134a39;border-color:#1e7a5c;color:#4ff0b0}
+html[data-skin="Звичайна"] button.off{background:#3a2030;border-color:#5a2c3f;color:#ff9aae}
+html[data-skin="Звичайна"] #collapse{background:#1c2745}
+html[data-skin="Звичайна"] #toBubble{background:rgba(66,207,255,.14)!important;border-color:rgba(66,207,255,.5);color:var(--accent)}
+html[data-skin="Звичайна"] .panel,html[data-skin="Звичайна"] .item{background:#151d33;border:1px solid #232f50;border-radius:14px}
+html[data-skin="Звичайна"] input[type=number]{background:#0b1222;border:1px solid #2b3a63;border-radius:10px}
+html[data-skin="Звичайна"] .swatch{border:2px solid #667080}
+html[data-skin="Звичайна"] h2{color:#fff}
+
+/* ===== Дизайн: Біла (світла) ===== */
+html[data-skin="Біла"]{--fg:#18202f}
+html[data-skin="Біла"] #app{color:#18202f;background:#f4f7fc;border:1.5px solid #d3ddee;border-radius:22px;padding:14px}
+html[data-skin="Біла"] #banner{background:#fff!important;border:1px solid #dbe4f3;border-bottom:2px solid var(--accent);border-radius:16px}
+html[data-skin="Біла"] #brand{color:#14203a;letter-spacing:2.5px}
+html[data-skin="Біла"] #subtitle,html[data-skin="Біла"] .muted,html[data-skin="Біла"] small{color:#6b7a94;font-size:12px}
+html[data-skin="Біла"] button{background:#eaf0fb;border:1px solid #d3ddf0;border-radius:11px;color:#23304a}
+html[data-skin="Біла"] button.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+html[data-skin="Біла"] button.on{background:#dff5ea;border-color:#a9e0c4;color:#12744a}
+html[data-skin="Біла"] button.off{background:#fde7ea;border-color:#f3b9c3;color:#c2354b}
+html[data-skin="Біла"] #collapse{background:#eaf0fb}
+html[data-skin="Біла"] #toBubble{background:#e3ebff!important;border-color:#b9ccff;color:var(--accent)}
+html[data-skin="Біла"] .panel,html[data-skin="Біла"] .item{background:#fff;border:1px solid #e2e9f5;border-radius:14px;box-shadow:0 1px 3px rgba(30,50,90,.06)}
+html[data-skin="Біла"] input[type=number]{background:#fff;color:#18202f;border:1px solid #c3d1e8;border-radius:10px}
+html[data-skin="Біла"] input[type=range]{--trk:#d3ddee}
+html[data-skin="Біла"] input[type=range]::-webkit-slider-thumb{box-shadow:0 2px 6px rgba(30,50,90,.3)}
+html[data-skin="Біла"] .swatch{border:2px solid #aab6cc}
+html[data-skin="Біла"] h2{color:#14203a}
+html[data-skin="Біла"] .link{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- Постійний приціл по центру екрана поверх програм -->
+<div id="overlay-crosshair"></div>
+
+<!-- Плаваючий лічильник FPS поверх програм -->
+<div id="overlay-fps"><span class="num"><span id="live-fps">120</span><sup>FPS</sup></span><span class="bat"><svg width="38" height="22" viewBox="0 0 38 22"><rect x="1.5" y="1.5" width="31" height="19" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="4.6" y="4.6" width="24.8" height="12.8" rx="2" fill="currentColor"/><rect x="34" y="7" width="3" height="8" rx="1.5" fill="currentColor"/></svg><sup>%</sup></span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20M4 7.2q8 3 16 0M4 16.8q8-3 16 0"/></svg></div>
+
+<!-- Плаваючий кружок для розгортання меню -->
+<div id="floating-bubble" title="Натисни щоб відкрити">NEX<br>DLC</div>
+
+<!-- Головне плаваюче меню -->
+<div id="app">
+<div id="weather"></div>
+<header id="banner"><h1 id="brand">NEXSUS DLC</h1><div id="subtitle">GAME MENU (перетягни за шапку)</div></header>
+<div class="bar"><b>Панель керування</b><div style="display:flex;gap:6px"><button id="toBubble" type="button" style="background:#246b9a">● В кружок</button><button id="collapse" type="button">⌃ Згорнути</button></div></div>
+<div id="content">
+<nav class="tabs" id="tabs">
+<button type="button" class="active" data-tab="Приціл">Приціл</button><button type="button" data-tab="Чіти">Чіти</button><button type="button" data-tab="FPS">FPS</button><button type="button" data-tab="Ефекти">Ефекти</button><button type="button" data-tab="Конфіги">Конфіги</button><button type="button" data-tab="Стиль">Стиль</button>
+</nav>
+<main id="main"></main>
+</div>
+<a class="link" href="https://t.me/Nexsus_DLC" target="_blank" rel="noopener">Telegram: @Nexsus_DLC</a>
+</div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const AO=window.AndroidOverlay||null;
+const MODE=(new URLSearchParams(location.search).get('mode'))||'ui';
+const NATIVE=!!(AO&&typeof AO.report==='function');
+const isTxt=t=>!!t&&t.tagName==='INPUT'&&t.type!=='range';
+const state={tab:"Приціл",shape:"Хрест",size:34,thick:3,gap:8,color:"#FFFFFF",theme:"Звичайна",themeEnabled:true,
+toggles:{wall:false,ammo:false,health:false,enemy:false,rain:false,snow:false},fps:120,fpsOverlay:true,custom:"120",intensity:50,configs:[null,null,null],collapsed:false,minimizedBubble:false};
+
+const themes=[
+["Звичайна","⚙️","Стандартний стиль"],["Чорна","🖤","Чорний та фіолетовий"],["Біла","🤍","Світле оформлення"],
+["Новорічна","🎄","❄️ Сніг, гірлянди та цукерки 🍭"],["Halloween","🎃","👻 Привиди, кажани та павутиння 🕸️"]];
+
+function makeDraggable(el, handle, onClickCallback){
+  if(!el) return;
+  let startX=0, startY=0, initLeft=0, initTop=0, dragging=false, moved=false;
+  const target = handle || el;
+  const onDown = (e) => {
+    if(e.target && (e.target.tagName === "BUTTON" || e.target.tagName === "INPUT")) return;
+    const pt = e.touches ? e.touches[0] : e;
+    dragging = true; moved = false;
+    const rect = el.getBoundingClientRect();
+    el.style.transform = "none";
+    el.style.left = rect.left + "px";
+    el.style.top = rect.top + "px";
+    initLeft = rect.left; initTop = rect.top;
+    startX = pt.clientX; startY = pt.clientY;
+    notifyAndroidBounds();
+  };
+  const onMove = (e) => {
+    if(!dragging) return;
+    const pt = e.touches ? e.touches[0] : e;
+    const dx = pt.clientX - startX;
+    const dy = pt.clientY - startY;
+    if(Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+    const maxX = Math.max(0, window.innerWidth - el.offsetWidth);
+    const maxY = Math.max(0, window.innerHeight - el.offsetHeight);
+    el.style.left = Math.max(0, Math.min(maxX, initLeft + dx)) + "px";
+    el.style.top = Math.max(0, Math.min(maxY, initTop + dy)) + "px";
+    notifyAndroidBounds();
+  };
+  const onUp = () => {
+    if(dragging && !moved && typeof onClickCallback === "function") onClickCallback();
+    dragging = false;
+    notifyAndroidBounds();
+  };
+  target.addEventListener("mousedown", onDown);
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+  target.addEventListener("touchstart", onDown, {passive:true});
+  window.addEventListener("touchmove", onMove, {passive:true});
+  window.addEventListener("touchend", onUp);
+}
+
+function notifyAndroidBounds(){ reportSize(); }
+function reportSize(){
+  try{
+    if(!NATIVE||MODE!=="ui")return;
+    if(state.minimizedBubble){AO.report(56,56,true);return;}
+    const a=$("#app");
+    AO.report(Math.ceil(a.offsetWidth||0), Math.ceil(a.scrollHeight+6), false);
+  }catch(e){}
+}
+let pushQ=false;
+function pushState(){
+  if(pushQ)return; pushQ=true;
+  requestAnimationFrame(()=>{pushQ=false;doPush()});
+}
+function doPush(){
+  try{
+    if(!NATIVE||MODE!=="ui")return;
+    AO.pushState(JSON.stringify({shape:state.shape,size:state.size,thick:state.thick,gap:state.gap,color:state.color,fps:state.fps,fpsOverlay:state.fpsOverlay}));
+  }catch(e){}
+}
+
+function theme(){
+ const t=state.themeEnabled?state.theme:"Звичайна";
+ document.documentElement.setAttribute("data-skin",t);
+ const a=t==="Чорна"?"#bd75ff":t==="Новорічна"?"#ff5555":t==="Halloween"?"#ff9b36":t==="Біла"?"#3f7cff":"#42cfff";
+ const b=t==="Чорна"?"#171322":t==="Новорічна"?"#142923":t==="Halloween"?"#24170f":t==="Біла"?"#f5f8fd":"#171b29";
+ document.documentElement.style.setProperty("--accent",a);
+ document.documentElement.style.setProperty("--bg",b);
+ document.documentElement.style.setProperty("--panel",t==="Чорна"?"#292039":t==="Новорічна"?"#1d4739":t==="Halloween"?"#382014":t==="Біла"?"#ffffff":"#252e3e");
+ $("#banner").style.background=t==="Halloween"?"#49250f":t==="Новорічна"?"#9d2633":"var(--panel)";
+ $("#brand").textContent=t==="Halloween"?"🎃 NEXSUS DLC 🎃":t==="Новорічна"?"❄️ 🎄 NEXSUS DLC 🎄 ❄️":"NEXSUS DLC";
+ $("#subtitle").textContent=t==="Halloween"?"👻 HALLOWEEN EDITION 🦇 🕸️ ☠️":t==="Новорічна"?"🍭 СВЯТКОВИЙ РЕЖИМ ✨":"GAME MENU (перетягни за шапку)";
+}
+
+function toggleRow(key,label){
+ return `<div class="item"><span>${label}</span><button type="button" class="${state.toggles[key]?'on':'off'}" data-toggle="${key}">${state.toggles[key]?'ON':'OFF'}</button></div>`;
+}
+
+function weather(){
+ const box=$("#weather"); if(!box)return; box.innerHTML="";
+ const count=Math.round(state.intensity*.65);
+ if(state.toggles.snow) for(let i=0;i<count;i++){
+  const p=document.createElement("span");p.className="flake";p.textContent=["❄","❅","❆","·"][i%4];
+  p.style.cssText=`--x:${Math.random()*100}%;--sz:${8+Math.random()*13}px;--op:${.35+Math.random()*.65};--dur:${5+Math.random()*8}s;--delay:${-Math.random()*12}s;--anim:snowfall`;box.appendChild(p);
+ }
+ if(state.toggles.rain) for(let i=0;i<count;i++){
+  const p=document.createElement("span");p.className="drop";
+  p.style.cssText=`--x:${Math.random()*100}%;--sz:${10+Math.random()*17}px;--op:${.25+Math.random()*.6};--dur:${.55+Math.random()*.8}s;--delay:${-Math.random()*3}s;--anim:rainfall`;box.appendChild(p);
+ }
+}
+
+function renderCrosshair(){
+ const len=Math.max(4, Math.round((state.size - state.gap)/2));
+ const total=len*2 + state.gap;
+ return `<div class="crosshair-box" style="width:${total}px;height:${total}px;--ch-color:${state.color}">
+  <div class="ch-line ch-top" style="width:${state.thick}px;height:${len}px"></div>
+  <div class="ch-line ch-bottom" style="width:${state.thick}px;height:${len}px"></div>
+  <div class="ch-line ch-left" style="height:${state.thick}px;width:${len}px"></div>
+  <div class="ch-line ch-right" style="height:${state.thick}px;width:${len}px"></div>
+ </div>`;
+}
+
+function getCrosshairHTML(){
+ if(state.shape==="Вимкнено") return "";
+ if(state.shape==="Коло") return `<span style="display:inline-block;width:${state.size}px;height:${state.size}px;border:${state.thick}px solid ${state.color};border-radius:50%"></span>`;
+ if(state.shape==="Квадрат") return `<span style="display:inline-block;width:${state.size}px;height:${state.size}px;border:${state.thick}px solid ${state.color}"></span>`;
+ return renderCrosshair();
+}
+
+function syncOverlays(){
+ $("#overlay-crosshair").innerHTML = getCrosshairHTML();
+ $("#overlay-fps").style.display = state.fpsOverlay ? "flex" : "none";
+ if(state.minimizedBubble){
+   $("#app").style.display = "none";
+   $("#floating-bubble").style.display = "grid";
+ } else {
+   $("#app").style.display = "grid";
+   $("#floating-bubble").style.display = "none";
+ }
+ requestAnimationFrame(notifyAndroidBounds);
+  pushState();
+}
+
+let lastFrame = performance.now(), frames = 0;
+function fpsLoop(now){
+ frames++;
+ if(now - lastFrame >= 500){
+   const realFps = Math.round((frames * 1000) / (now - lastFrame));
+   const shown = Math.min(state.fps, Math.max(realFps, state.fps - Math.floor(Math.random()*3)));
+   const el = $("#live-fps");
+   if(el) el.textContent = shown;
+   frames = 0; lastFrame = now;
+ }
+ requestAnimationFrame(fpsLoop);
+}
+requestAnimationFrame(fpsLoop);
+
+function render(){
+ theme();
+ $("#content").classList.toggle("hidden",state.collapsed);
+ $("#collapse").textContent=state.collapsed?"⌄ Розгорнути":"⌃ Згорнути";
+ $("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));
+ let h="";
+ if(state.tab==="Приціл"){
+  const chHtml = getCrosshairHTML();
+  h=`<h2>Приціл</h2><div id="prev" class="panel preview">${chHtml || "Приціл вимкнено"}</div>
+  <div class="muted">Форма прицілу</div><div class="row" style="flex-wrap:wrap">${["Вимкнено","Коло","Квадрат","Хрест"].map(x=>`<button type="button" data-shape="${x}" class="${state.shape===x?'active':''}">${x}</button>`).join("")}</div>
+  <div class="panel">
+    Розмір: <b id="v-size">${state.size}</b><input id="size" type="range" min="14" max="80" value="${state.size}">
+    Товщина: <b id="v-thick">${state.thick}</b><input id="thick" type="range" min="1" max="8" value="${state.thick}">
+    ${state.shape==="Хрест"?`Дірочка (розрив): <b id="v-gap">${state.gap}</b><input id="gap" type="range" min="2" max="24" value="${state.gap}">`:""}
+  </div>
+  <div class="muted">Колір</div><div class="colors">${["#FFFFFF","#FF3030","#FF8800","#FFFF00","#22CC66","#00BBDD","#286BFF","#AA55FF","#FF44AA","#000000"].map(c=>`<button type="button" class="swatch" style="background:${c};outline:${state.color===c?'3px solid var(--accent)':'none'}" data-color="${c}"></button>`).join("")}</div>`;
+ }else if(state.tab==="Чіти"){
+  h="<h2>Чіти</h2>"+toggleRow("wall","Стріляти крізь стіни 🧱")+toggleRow("ammo","Нескінченні кулі 🔫")+toggleRow("health","Нескінченне здоров'я ♥️")+toggleRow("enemy","Підсвічування ворогів");
+ }else if(state.tab==="FPS"){
+  h=`<h2>FPS Налаштування</h2>
+  <div class="item"><span>Лічильник FPS поверх екрана</span><button type="button" id="toggleFpsOv" class="${state.fpsOverlay?'on':'off'}">${state.fpsOverlay?'ON':'OFF'}</button></div>
+  <div class="panel"><b>Вибір FPS</b><div style="font-size:28px;color:var(--accent);margin:12px 0"><span id="fpsval">${state.fps}</span> FPS</div>Повзунок: 100–120 FPS<input id="fps" type="range" min="100" max="120" value="${state.fps}"><div class="bar"><small>100 FPS</small><small>120 FPS</small></div></div>
+  <div class="panel"><b>Кастомне значення FPS</b><p><input id="custom" type="number" min="1" max="1000" value="${state.custom}"></p><button type="button" id="activate">Активувати</button><p id="fpsmsg" class="muted"></p></div>`;
+ }else if(state.tab==="Ефекти"){
+  h="<h2>Ефекти погоди</h2>"+toggleRow("rain","Дощ 🌧️")+toggleRow("snow","Сніг ❄️")+`<div class="panel">Інтенсивність: <b id="v-int">${state.intensity}</b>%<input id="intensity" type="range" min="0" max="100" value="${state.intensity}"></div>`;
+ }else if(state.tab==="Конфіги"){
+  h="<h2>Конфіги</h2>"+state.configs.map((c,i)=>`<div class="panel"><b>Конфіг ${i+1}</b><p class="muted">${c?"Збережено":"Порожній слот"}</p><button type="button" data-save="${i}">Зберегти</button> <button type="button" data-load="${i}">Завантажити</button></div>`).join("")+`<p id="msg" class="muted"></p>`;
+ }else{
+  h="<h2>🎨 Стиль меню</h2>"+themes.map(([n,ic,d])=>`<div class="item" data-theme="${n}" style="cursor:pointer;border:2px solid ${state.theme===n?'var(--accent)':'transparent'}"><span style="flex:0;font-size:25px">${ic}</span><span><b>${n}</b><br><small>${d}</small></span>${state.theme===n?"✓":""}</div>`).join("")+
+  `<div class="item"><span>Увімкнути вибраний стиль</span><button type="button" id="themeToggle" class="${state.themeEnabled?'on':'off'}">${state.themeEnabled?'ON':'OFF'}</button></div>
+  <div class="panel preview">${state.theme==="Halloween"?"🎃 👻 🦇<br>HALLOWEEN<br>🕸️ 🕷️ ☠️ 🕷️":state.theme==="Новорічна"?"❄️ 🎄 🍭 🎁<br>З НОВИМ РОКОМ!<br>✨ ❄️ 🎅 ❄️ ✨":state.theme==="Чорна"?"🖤 NEXSUS DLC":state.theme==="Біла"?"🤍 NEXSUS DLC":"NEXSUS DLC"}</div>`;
+ }
+ $("#main").innerHTML=h;
+ $("#main").querySelectorAll("input[type=range]").forEach(sl);
+ $("#main").querySelectorAll("[data-shape]").forEach(b=>b.onclick=()=>{state.shape=b.dataset.shape;render()});
+ $("#main").querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{state.color=b.dataset.color;render()});
+ $("#main").querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{state.toggles[b.dataset.toggle]=!state.toggles[b.dataset.toggle];render();weather()});
+ $("#main").querySelectorAll("[data-theme]").forEach(b=>b.onclick=()=>{state.theme=b.dataset.theme;render()});
+ $("#main").querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>{state.configs[+b.dataset.save]=JSON.parse(JSON.stringify({shape:state.shape,size:state.size,thick:state.thick,gap:state.gap,color:state.color,theme:state.theme,toggles:state.toggles,fps:state.fps,fpsOverlay:state.fpsOverlay}));render();$("#msg").textContent="Конфіг збережено"});
+ $("#main").querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>{let c=state.configs[+b.dataset.load];if(c){Object.assign(state,c);render();$("#msg").textContent="Конфіг завантажено"}else $("#msg").textContent="Порожній слот"});
+
+ function updPrev(){
+  const p=$("#prev");
+  const chHtml = getCrosshairHTML();
+  if(p) p.innerHTML = chHtml || "Приціл вимкнено";
+  $("#overlay-crosshair").innerHTML = chHtml;
+  pushState();
+ }
+ const bind=(id,key,lab)=>{let e=$("#"+id);if(e)e.oninput=()=>{state[key]=+e.value;let l=$("#"+lab);if(l)l.textContent=e.value;if(key==="size"||key==="thick"||key==="gap")updPrev();if(key==="intensity")weather();pushState()}};
+ bind("size","size","v-size");bind("thick","thick","v-thick");bind("gap","gap","v-gap");bind("fps","fps","fpsval");bind("intensity","intensity","v-int");
+
+ let custom=$("#custom");if(custom)custom.oninput=()=>state.custom=custom.value;
+ let act=$("#activate");if(act)act.onclick=()=>{let n=Number(state.custom),m=$("#fpsmsg");if(!Number.isInteger(n)||n<1||n>1000)m.textContent="Введи ціле число від 1 до 1000";else{state.fps=n;m.textContent=`Вибрано власне значення: ${n} FPS`;render();$("#fpsmsg").textContent=m.textContent}};
+ let tt=$("#themeToggle");if(tt)tt.onclick=()=>{state.themeEnabled=!state.themeEnabled;render()};
+ let tfps=$("#toggleFpsOv");if(tfps)tfps.onclick=()=>{state.fpsOverlay=!state.fpsOverlay;render()};
+
+ syncOverlays();
+ if(NATIVE&&MODE==="ui"&&!isTxt(document.activeElement)){try{AO.setFocusable(false)}catch(e){}}
+}
+
+$("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render()});
+$("#collapse").onclick=()=>{state.collapsed=!state.collapsed;render()};
+$("#toBubble").onclick=()=>{state.minimizedBubble=true;syncOverlays()};
+
+if(NATIVE){
+  if(MODE==="ui"){
+    const hd=$("#banner"), ds=()=>{try{AO.dragStart()}catch(e){}};
+    hd.addEventListener("touchstart",ds,{passive:true});
+    hd.addEventListener("mousedown",ds);
+    window.__tap=()=>{state.minimizedBubble=false;syncOverlays()};
+    /* клавіатура для полів вводу */
+    document.addEventListener("touchstart",e=>{
+      const t=e.target;
+      if(isTxt(t)){try{AO.setFocusable(true)}catch(x){} setTimeout(()=>{t.blur();t.focus();},150);}
+      else if(isTxt(document.activeElement)){document.activeElement.blur();}
+    },{passive:true,capture:true});
+    document.addEventListener("focusin",e=>{if(isTxt(e.target)){try{AO.setFocusable(true)}catch(x){}}});
+    document.addEventListener("focusout",e=>{if(isTxt(e.target)){try{AO.setFocusable(false)}catch(x){}}});
+    setInterval(reportSize,1000);
+  }
+}else{
+  makeDraggable($("#app"), $("#banner"));
+  makeDraggable($("#floating-bubble"), null, ()=>{state.minimizedBubble=false;syncOverlays()});
+  makeDraggable($("#overlay-fps"), null);
+}
+window.addEventListener("resize", notifyAndroidBounds);
+const sl=e=>{const p=(e.value-e.min)/((e.max-e.min)||1)*100;e.style.setProperty("--p",p+"%")};
+document.addEventListener("input",e=>{if(e.target&&e.target.type==="range")sl(e.target)});
+window.applyState=function(s){Object.assign(state,s);syncOverlays();};
+
+if(NATIVE&&MODE!=="ui") syncOverlays(); else render();
+})();
+</script>
+</body>
+</html>
